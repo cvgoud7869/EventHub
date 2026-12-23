@@ -63,7 +63,6 @@ docker exec -it local-postgres createdb -U postgres -O postgres eventhub_db
 ```bash
 docker start local-postgres
 ```
-```
 
 ### 5. Configure environment variables
 
@@ -104,11 +103,12 @@ The API will be available at `http://127.0.0.1:8000/`.
 | GET | `/api/reservations/?event_id=1` | Filter reservations by event ID. |
 | POST | `/api/reservations/{id}/cancel/` | Cancel a reservation. |
 
+
 ## Design decision
 
-When validating a change to an existing reservation, I add that reservation's current seat count back to the event's available seats before checking the new seat count. Those seats already belong to the reservation being updated. This prevents a valid change from being incorrectly rejected as an overbooking.
+I put the event-dependent reservation checks inside `if event:`. The event may come from the request data or, during an update, from the existing reservation. This guard prevents the serializer from trying to access `status` or `available_seats` when there is no event.
 
-The reservation serializer also checks the event's status and allows reservations only for `upcoming` or `ongoing` events.
+For updates to an existing reservation on the same event, I also add its previously reserved seats back to the available count before checking the new seat count. This allows a valid seat-count change without incorrectly reporting overbooking.
 
 ## Postman screenshots
 
